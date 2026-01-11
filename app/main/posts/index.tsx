@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useMemo, useCallback } from 'react';
 import { View, Text, FlatList, StyleSheet, TouchableOpacity, TextInput } from 'react-native';
 import { db } from '../../../services/firebase';
 import { collection, query, orderBy, getDocs, where } from 'firebase/firestore';
@@ -6,6 +6,30 @@ import { useRouter } from 'expo-router';
 import { Colors } from '../../../constants/Colors';
 import { Ionicons } from '@expo/vector-icons';
 import { format } from 'date-fns';
+
+// Memoized item component to prevent re-renders when other items change
+const PostItem = React.memo(({ item, onPress }: { item: any, onPress: (id: string) => void }) => (
+  <TouchableOpacity
+    style={styles.card}
+    onPress={() => onPress(item.id)}
+  >
+    <View style={styles.cardHeader}>
+      <Text style={styles.title}>{item.title}</Text>
+      <Text style={styles.date}>
+        {item.datetime?.seconds ? format(new Date(item.datetime.seconds * 1000), 'MM/dd HH:mm') : '-'}
+      </Text>
+    </View>
+    <Text style={styles.location}>📍 {item.locationName}</Text>
+    <Text style={styles.budget}>💰 {item.budget}</Text>
+    <View style={styles.tags}>
+      {item.tags?.map((tag: string, index: number) => (
+        <View key={index} style={styles.tag}>
+          <Text style={styles.tagText}>{tag}</Text>
+        </View>
+      ))}
+    </View>
+  </TouchableOpacity>
+));
 
 export default function PostListScreen() {
   const [posts, setPosts] = useState<any[]>([]);
@@ -32,38 +56,28 @@ export default function PostListScreen() {
     fetchPosts();
   }, []);
 
-  const filteredPosts = posts.filter(post => {
-    if (!filterText) return true;
-    const text = filterText.toLowerCase();
-    return (
-      post.title?.toLowerCase().includes(text) ||
-      post.locationName?.toLowerCase().includes(text) ||
-      post.tags?.some((tag: string) => tag.toLowerCase().includes(text))
-    );
-  });
+  // Memoize filtered posts to avoid re-calculation on every render
+  const filteredPosts = useMemo(() => {
+    return posts.filter(post => {
+      if (!filterText) return true;
+      const text = filterText.toLowerCase();
+      return (
+        post.title?.toLowerCase().includes(text) ||
+        post.locationName?.toLowerCase().includes(text) ||
+        post.tags?.some((tag: string) => tag.toLowerCase().includes(text))
+      );
+    });
+  }, [posts, filterText]);
 
-  const renderItem = ({ item }: { item: any }) => (
-    <TouchableOpacity
-      style={styles.card}
-      onPress={() => router.push(`/main/posts/${item.id}`)}
-    >
-      <View style={styles.cardHeader}>
-        <Text style={styles.title}>{item.title}</Text>
-        <Text style={styles.date}>
-          {item.datetime?.seconds ? format(new Date(item.datetime.seconds * 1000), 'MM/dd HH:mm') : '-'}
-        </Text>
-      </View>
-      <Text style={styles.location}>📍 {item.locationName}</Text>
-      <Text style={styles.budget}>💰 {item.budget}</Text>
-      <View style={styles.tags}>
-        {item.tags?.map((tag: string, index: number) => (
-          <View key={index} style={styles.tag}>
-            <Text style={styles.tagText}>{tag}</Text>
-          </View>
-        ))}
-      </View>
-    </TouchableOpacity>
-  );
+  // Memoize handlePress to ensure stable prop for PostItem
+  const handlePress = useCallback((id: string) => {
+    router.push(`/main/posts/${id}`);
+  }, [router]);
+
+  // Memoize renderItem to prevent FlatList from re-rendering items unnecessarily
+  const renderItem = useCallback(({ item }: { item: any }) => (
+    <PostItem item={item} onPress={handlePress} />
+  ), [handlePress]);
 
   return (
     <View style={styles.container}>
