@@ -10,12 +10,29 @@ export default function LoginScreen() {
   const [password, setPassword] = useState('');
   const router = useRouter();
 
+  const isValidEmail = (email: string) => {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  };
+
   const handleLogin = async () => {
+    // Security: Validate input before sending to backend
+    if (!email || !password) {
+      Alert.alert('Error', 'Please enter both email and password.');
+      return;
+    }
+
+    if (!isValidEmail(email)) {
+      Alert.alert('Error', 'Please enter a valid email address.');
+      return;
+    }
+
     try {
       await signInWithEmailAndPassword(auth, email, password);
       // AuthContext will handle redirection
     } catch (error: any) {
-      Alert.alert('Login Error', error.message);
+      // Security: Generic error message to prevent user enumeration
+      console.error('Login error:', error);
+      Alert.alert('Login Failed', 'Invalid email or password.');
     }
   };
 
