@@ -6,11 +6,13 @@ import { collection, query, where, onSnapshot, getDoc, doc } from 'firebase/fire
 import { useRouter } from 'expo-router';
 import { Colors } from '../../../constants/Colors';
 import { format } from 'date-fns';
+import { useBlockList } from '../../../hooks/useBlockList';
 
 export default function ChatListScreen() {
   const { user } = useAuth();
   const [chatRooms, setChatRooms] = useState<any[]>([]);
   const router = useRouter();
+  const { blockedUsers } = useBlockList();
 
   useEffect(() => {
     if (!user) return;
@@ -37,11 +39,14 @@ export default function ChatListScreen() {
           }
         }
 
-        rooms.push({
-          id: docSnap.id,
-          ...data,
-          otherUser,
-        });
+        // Filter blocked users
+        if (!blockedUsers.includes(otherUserId)) {
+          rooms.push({
+            id: docSnap.id,
+            ...data,
+            otherUser,
+          });
+        }
       }
       rooms.sort((a, b) => (b.updatedAt?.seconds || 0) - (a.updatedAt?.seconds || 0));
       setChatRooms(rooms);

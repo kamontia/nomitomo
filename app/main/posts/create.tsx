@@ -13,6 +13,7 @@ export default function CreatePostScreen() {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [locationName, setLocationName] = useState('');
+  const [shopUrl, setShopUrl] = useState('');
   const [budget, setBudget] = useState('');
   const [tags, setTags] = useState('');
   const [date, setDate] = useState(new Date());
@@ -32,6 +33,7 @@ export default function CreatePostScreen() {
         title,
         description,
         locationName,
+        shopUrl,
         budget,
         tags: tags.split(',').map(s => s.trim()).filter(s => s),
         datetime: Timestamp.fromDate(date),
@@ -77,6 +79,16 @@ export default function CreatePostScreen() {
           value={locationName}
           onChangeText={setLocationName}
           placeholder="Shinjuku, Izakaya name..."
+        />
+
+        <Text style={styles.label}>Shop URL (Optional)</Text>
+        <TextInput
+          style={styles.input}
+          value={shopUrl}
+          onChangeText={setShopUrl}
+          placeholder="https://tabelog.com/..."
+          autoCapitalize="none"
+          keyboardType="url"
         />
 
         <Text style={styles.label}>Budget</Text>

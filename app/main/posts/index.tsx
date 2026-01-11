@@ -6,12 +6,14 @@ import { useRouter } from 'expo-router';
 import { Colors } from '../../../constants/Colors';
 import { Ionicons } from '@expo/vector-icons';
 import { format } from 'date-fns';
+import { useBlockList } from '../../../hooks/useBlockList';
 
 export default function PostListScreen() {
   const [posts, setPosts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [filterText, setFilterText] = useState('');
   const router = useRouter();
+  const { blockedUsers } = useBlockList();
 
   const fetchPosts = async () => {
     setLoading(true);
@@ -33,6 +35,8 @@ export default function PostListScreen() {
   }, []);
 
   const filteredPosts = posts.filter(post => {
+    if (blockedUsers.includes(post.authorId)) return false;
+
     if (!filterText) return true;
     const text = filterText.toLowerCase();
     return (

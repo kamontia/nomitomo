@@ -6,6 +6,8 @@ import { doc, getDoc, collection, addDoc, serverTimestamp, query, where, getDocs
 import { useAuth } from '../../../contexts/AuthContext';
 import { Colors } from '../../../constants/Colors';
 import { format } from 'date-fns';
+import { useBlockList } from '../../../hooks/useBlockList';
+import * as Linking from 'expo-linking';
 
 export default function PostDetailScreen() {
   const { id } = useLocalSearchParams();
@@ -14,6 +16,7 @@ export default function PostDetailScreen() {
   const [post, setPost] = useState<any>(null);
   const [author, setAuthor] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const { toggleBlockUser, reportUser, blockedUsers } = useBlockList();
 
   useEffect(() => {
     const fetchPost = async () => {
@@ -44,6 +47,10 @@ export default function PostDetailScreen() {
     if (!user || !post) return;
     if (user.uid === post.authorId) {
       Alert.alert("Info", "You are the author of this post.");
+      return;
+    }
+    if (blockedUsers.includes(post.authorId)) {
+      Alert.alert("Blocked", "You have blocked this user.");
       return;
     }
 
@@ -95,6 +102,14 @@ export default function PostDetailScreen() {
           <Text style={styles.label}>Location:</Text>
           <Text style={styles.value}>{post.locationName}</Text>
         </View>
+        {post.shopUrl && (
+          <View style={styles.infoRow}>
+            <Text style={styles.label}>URL:</Text>
+            <TouchableOpacity onPress={() => Linking.openURL(post.shopUrl)}>
+              <Text style={[styles.value, styles.link]}>{post.shopUrl}</Text>
+            </TouchableOpacity>
+          </View>
+        )}
         <View style={styles.infoRow}>
           <Text style={styles.label}>Budget:</Text>
           <Text style={styles.value}>{post.budget}</Text>
@@ -115,6 +130,28 @@ export default function PostDetailScreen() {
         <Text style={styles.sectionTitle}>Organizer</Text>
         <Text style={styles.authorName}>{author?.displayName || 'Unknown'}</Text>
         <Text style={styles.authorBio}>{author?.bio}</Text>
+        {user?.uid !== post.authorId && (
+          <View style={styles.actionButtons}>
+            <TouchableOpacity
+              onPress={() => toggleBlockUser(post.authorId)}
+              style={styles.textButton}
+            >
+              <Text style={styles.textButtonText}>
+                {blockedUsers.includes(post.authorId) ? 'Unblock' : 'Block'}
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={() => {
+                Alert.prompt("Report Reason", "Please describe the issue", (text) => {
+                  if (text) reportUser(post.authorId, 'user', text);
+                });
+              }}
+              style={styles.textButton}
+            >
+              <Text style={[styles.textButtonText, { color: Colors.error }]}>Report</Text>
+            </TouchableOpacity>
+          </View>
+        )}
       </View>
 
       <TouchableOpacity style={styles.messageButton} onPress={handleMessage}>
@@ -164,6 +201,10 @@ const styles = StyleSheet.create({
   value: {
     flex: 1,
     color: Colors.text,
+  },
+  link: {
+    color: Colors.primary,
+    textDecorationLine: 'underline',
   },
   description: {
     marginTop: 10,
@@ -216,5 +257,17 @@ const styles = StyleSheet.create({
     color: Colors.white,
     fontWeight: 'bold',
     fontSize: 16,
+  },
+  actionButtons: {
+    flexDirection: 'row',
+    marginTop: 10,
+    gap: 15,
+  },
+  textButton: {
+    padding: 5,
+  },
+  textButtonText: {
+    color: Colors.lightText,
+    fontSize: 14,
   },
 });

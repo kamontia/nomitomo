@@ -54,8 +54,22 @@ export default function ProfileScreen() {
           source={{ uri: profile?.photoURL || 'https://via.placeholder.com/150' }}
           style={styles.avatar}
         />
-        <Text style={styles.name}>{profile?.displayName || 'No Name'}</Text>
+        <View style={styles.nameContainer}>
+          <Text style={styles.name}>{profile?.displayName || 'No Name'}</Text>
+          {profile?.isVerified && (
+            <Ionicons name="checkmark-circle" size={20} color={Colors.primary} style={styles.verifiedIcon} />
+          )}
+        </View>
         <Text style={styles.bio}>{profile?.bio || 'No bio available'}</Text>
+
+        {!profile?.isVerified && (
+          <TouchableOpacity
+            style={styles.verifyButton}
+            onPress={() => router.push('/main/profile/phone-auth')}
+          >
+            <Text style={styles.verifyButtonText}>Verify Phone Number</Text>
+          </TouchableOpacity>
+        )}
       </View>
 
       <View style={styles.section}>
@@ -109,16 +123,36 @@ const styles = StyleSheet.create({
     borderRadius: 50,
     marginBottom: 10,
   },
+  nameContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 5,
+  },
   name: {
     fontSize: 24,
     fontWeight: 'bold',
-    marginBottom: 5,
+  },
+  verifiedIcon: {
+    marginLeft: 5,
   },
   bio: {
     fontSize: 14,
     color: Colors.lightText,
     textAlign: 'center',
     paddingHorizontal: 20,
+    marginBottom: 10,
+  },
+  verifyButton: {
+    backgroundColor: Colors.secondary,
+    paddingHorizontal: 15,
+    paddingVertical: 8,
+    borderRadius: 20,
+    marginTop: 5,
+  },
+  verifyButtonText: {
+    color: Colors.white,
+    fontSize: 12,
+    fontWeight: 'bold',
   },
   section: {
     backgroundColor: Colors.white,

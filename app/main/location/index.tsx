@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, Dimensions, Alert, Switch } from 'react-native';
+import { View, Text, StyleSheet, Dimensions, Alert, Switch, Modal, TextInput, TouchableOpacity } from 'react-native';
 import MapView, { Marker, PROVIDER_GOOGLE } from 'react-native-maps';
 import * as Location from 'expo-location';
 import { useAuth } from '../../../contexts/AuthContext';
@@ -29,29 +29,44 @@ export default function MapScreen() {
     })();
   }, []);
 
-  const toggleSwitch = async () => {
+  const [showStatusModal, setShowStatusModal] = useState(false);
+  const [statusDetail, setStatusDetail] = useState('now');
+  const [statusComment, setStatusComment] = useState('');
+
+  const toggleSwitch = async (value: boolean) => {
     if (!user || !location) {
       Alert.alert('Error', 'Location not available');
       return;
     }
 
-    const newState = !isActive;
-    setIsActive(newState);
+    if (value) {
+      setShowStatusModal(true);
+    } else {
+      updateStatus(false);
+    }
+  };
+
+  const updateStatus = async (active: boolean) => {
+    if (!user || !location) return;
+    setIsActive(active);
+    setShowStatusModal(false);
 
     try {
       await updateDoc(doc(db, 'users', user.uid), {
-        isActive: newState,
+        isActive: active,
         location: new GeoPoint(location.coords.latitude, location.coords.longitude),
+        statusDetail: active ? statusDetail : null,
+        statusComment: active ? statusComment : null,
       });
 
-      if (newState) {
+      if (active) {
         fetchNearbyUsers();
       } else {
         setNearbyUsers([]);
       }
     } catch (error) {
       console.error(error);
-      setIsActive(!newState); // revert
+      setIsActive(!active); // revert
     }
   };
 
@@ -101,10 +116,9 @@ export default function MapScreen() {
               longitude: u.location.longitude,
             }}
             title={u.displayName}
-            description={u.bio}
+            description={`${u.statusComment || ''} (${u.statusDetail || 'now'})`}
             onCalloutPress={() => {
-              // Navigate to user profile or start chat
-              // Ideally show a modal first
+              router.push(`/main/messages/${u.id}`);
             }}
           />
         ))}
@@ -119,6 +133,49 @@ export default function MapScreen() {
           value={isActive}
         />
       </View>
+
+      <Modal
+        visible={showStatusModal}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setShowStatusModal(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContent}>
+            <Text style={styles.modalTitle}>Status Details</Text>
+
+            <Text style={styles.label}>When?</Text>
+            <View style={styles.options}>
+              {['now', '20:00~', 'light', 'all night'].map((opt) => (
+                <TouchableOpacity
+                  key={opt}
+                  style={[styles.optionButton, statusDetail === opt && styles.optionSelected]}
+                  onPress={() => setStatusDetail(opt)}
+                >
+                  <Text style={[styles.optionText, statusDetail === opt && styles.optionTextSelected]}>{opt}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+
+            <Text style={styles.label}>Comment</Text>
+            <TextInput
+              style={styles.input}
+              value={statusComment}
+              onChangeText={setStatusComment}
+              placeholder="Looking for beer buddies!"
+            />
+
+            <View style={styles.modalButtons}>
+              <TouchableOpacity style={styles.cancelButton} onPress={() => toggleSwitch(false)}>
+                <Text style={styles.cancelButtonText}>Cancel</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.confirmButton} onPress={() => updateStatus(true)}>
+                <Text style={styles.confirmButtonText}>Start</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -157,5 +214,75 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: 'bold',
     color: Colors.text,
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    justifyContent: 'center',
+    padding: 20,
+  },
+  modalContent: {
+    backgroundColor: Colors.white,
+    padding: 20,
+    borderRadius: 15,
+  },
+  modalTitle: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    marginBottom: 20,
+    textAlign: 'center',
+  },
+  options: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    marginBottom: 20,
+    marginTop: 10,
+  },
+  optionButton: {
+    padding: 10,
+    borderWidth: 1,
+    borderColor: '#ddd',
+    borderRadius: 20,
+    marginRight: 10,
+    marginBottom: 10,
+  },
+  optionSelected: {
+    backgroundColor: Colors.primary,
+    borderColor: Colors.primary,
+  },
+  optionText: {
+    color: Colors.text,
+  },
+  optionTextSelected: {
+    color: Colors.white,
+  },
+  input: {
+    borderWidth: 1,
+    borderColor: '#ddd',
+    padding: 10,
+    borderRadius: 8,
+    marginBottom: 20,
+    marginTop: 10,
+  },
+  modalButtons: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  cancelButton: {
+    padding: 15,
+  },
+  cancelButtonText: {
+    color: Colors.lightText,
+  },
+  confirmButton: {
+    backgroundColor: Colors.primary,
+    padding: 15,
+    borderRadius: 10,
+    width: '40%',
+    alignItems: 'center',
+  },
+  confirmButtonText: {
+    color: Colors.white,
+    fontWeight: 'bold',
   },
 });
