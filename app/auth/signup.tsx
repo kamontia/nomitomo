@@ -11,7 +11,27 @@ export default function SignupScreen() {
   const [password, setPassword] = useState('');
   const router = useRouter();
 
+  const isValidEmail = (email: string) => {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  };
+
   const handleSignup = async () => {
+    // Security: Validate input before processing
+    if (!email || !password) {
+      Alert.alert('Error', 'Please enter both email and password.');
+      return;
+    }
+
+    if (!isValidEmail(email)) {
+      Alert.alert('Error', 'Please enter a valid email address.');
+      return;
+    }
+
+    if (password.length < 6) {
+      Alert.alert('Error', 'Password must be at least 6 characters long.');
+      return;
+    }
+
     try {
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
       const user = userCredential.user;
@@ -26,7 +46,13 @@ export default function SignupScreen() {
       });
 
     } catch (error: any) {
-      Alert.alert('Signup Error', error.message);
+      // Security: Avoid exposing raw error messages
+      console.error('Signup error:', error);
+      if (error.code === 'auth/email-already-in-use') {
+        Alert.alert('Signup Error', 'That email address is already in use.');
+      } else {
+        Alert.alert('Signup Error', 'An error occurred during sign up. Please try again.');
+      }
     }
   };
 
