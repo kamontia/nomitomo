@@ -19,9 +19,10 @@ export default function ChatListScreen() {
       where('participants', 'array-contains', user.uid)
     );
 
+    let isMounted = true;
     const unsubscribe = onSnapshot(q, async (snapshot) => {
-      const rooms: any[] = [];
-      for (const docSnap of snapshot.docs) {
+      // Fetch all user details in parallel to avoid N+1 waterfall
+      const roomPromises = snapshot.docs.map(async (docSnap) => {
         const data = docSnap.data();
         const otherUserId = data.participants.find((uid: string) => uid !== user.uid);
         let otherUser: any = { displayName: 'Unknown' };
@@ -37,17 +38,25 @@ export default function ChatListScreen() {
           }
         }
 
-        rooms.push({
+        return {
           id: docSnap.id,
           ...data,
           otherUser,
-        });
-      }
+        };
+      });
+
+      const rooms = await Promise.all(roomPromises);
       rooms.sort((a, b) => (b.updatedAt?.seconds || 0) - (a.updatedAt?.seconds || 0));
-      setChatRooms(rooms);
+
+      if (isMounted) {
+        setChatRooms(rooms);
+      }
     });
 
-    return unsubscribe;
+    return () => {
+      isMounted = false;
+      unsubscribe();
+    };
   }, [user]);
 
   const renderItem = ({ item }: { item: any }) => (
