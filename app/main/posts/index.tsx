@@ -1,11 +1,35 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import { View, Text, FlatList, StyleSheet, TouchableOpacity, TextInput } from 'react-native';
 import { db } from '../../../services/firebase';
-import { collection, query, orderBy, getDocs, where } from 'firebase/firestore';
+import { collection, query, orderBy, getDocs } from 'firebase/firestore';
 import { useRouter } from 'expo-router';
 import { Colors } from '../../../constants/Colors';
 import { Ionicons } from '@expo/vector-icons';
 import { format } from 'date-fns';
+
+// ⚡ Bolt: Extracted and memoized PostItem to prevent unnecessary re-renders
+const PostItem = React.memo(({ item, onPress }: { item: any; onPress: (id: string) => void }) => (
+  <TouchableOpacity
+    style={styles.card}
+    onPress={() => onPress(item.id)}
+  >
+    <View style={styles.cardHeader}>
+      <Text style={styles.title}>{item.title}</Text>
+      <Text style={styles.date}>
+        {item.datetime?.seconds ? format(new Date(item.datetime.seconds * 1000), 'MM/dd HH:mm') : '-'}
+      </Text>
+    </View>
+    <Text style={styles.location}>📍 {item.locationName}</Text>
+    <Text style={styles.budget}>💰 {item.budget}</Text>
+    <View style={styles.tags}>
+      {item.tags?.map((tag: string, index: number) => (
+        <View key={index} style={styles.tag}>
+          <Text style={styles.tagText}>{tag}</Text>
+        </View>
+      ))}
+    </View>
+  </TouchableOpacity>
+));
 
 export default function PostListScreen() {
   const [posts, setPosts] = useState<any[]>([]);
@@ -32,7 +56,8 @@ export default function PostListScreen() {
     fetchPosts();
   }, []);
 
-  const filteredPosts = posts.filter(post => {
+  // ⚡ Bolt: Memoized filtered posts to avoid recalculating on every render
+  const filteredPosts = useMemo(() => posts.filter(post => {
     if (!filterText) return true;
     const text = filterText.toLowerCase();
     return (
@@ -40,30 +65,17 @@ export default function PostListScreen() {
       post.locationName?.toLowerCase().includes(text) ||
       post.tags?.some((tag: string) => tag.toLowerCase().includes(text))
     );
-  });
+  }), [posts, filterText]);
 
-  const renderItem = ({ item }: { item: any }) => (
-    <TouchableOpacity
-      style={styles.card}
-      onPress={() => router.push(`/main/posts/${item.id}`)}
-    >
-      <View style={styles.cardHeader}>
-        <Text style={styles.title}>{item.title}</Text>
-        <Text style={styles.date}>
-          {item.datetime?.seconds ? format(new Date(item.datetime.seconds * 1000), 'MM/dd HH:mm') : '-'}
-        </Text>
-      </View>
-      <Text style={styles.location}>📍 {item.locationName}</Text>
-      <Text style={styles.budget}>💰 {item.budget}</Text>
-      <View style={styles.tags}>
-        {item.tags?.map((tag: string, index: number) => (
-          <View key={index} style={styles.tag}>
-            <Text style={styles.tagText}>{tag}</Text>
-          </View>
-        ))}
-      </View>
-    </TouchableOpacity>
-  );
+  // ⚡ Bolt: Memoized navigation handler
+  const handlePress = useCallback((id: string) => {
+    router.push(`/main/posts/${id}`);
+  }, [router]);
+
+  // ⚡ Bolt: Memoized renderItem to maintain stable reference
+  const renderItem = useCallback(({ item }: { item: any }) => (
+    <PostItem item={item} onPress={handlePress} />
+  ), [handlePress]);
 
   return (
     <View style={styles.container}>
@@ -89,6 +101,10 @@ export default function PostListScreen() {
             <Text style={styles.emptyText}>No posts found.</Text>
           </View>
         }
+        // ⚡ Bolt: Optimization props
+        removeClippedSubviews={true}
+        initialNumToRender={10}
+        windowSize={5}
       />
     </View>
   );
