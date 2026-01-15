@@ -5,6 +5,7 @@ import { auth, db } from '../../services/firebase';
 import { doc, setDoc } from 'firebase/firestore';
 import { Link, useRouter } from 'expo-router';
 import { Colors } from '../../constants/Colors';
+import { handleAuthError, validateEmail, validatePassword } from '../../utils/authSecurity';
 
 export default function SignupScreen() {
   const [email, setEmail] = useState('');
@@ -12,6 +13,15 @@ export default function SignupScreen() {
   const router = useRouter();
 
   const handleSignup = async () => {
+    if (!validateEmail(email)) {
+      Alert.alert('Input Error', 'Invalid email format.');
+      return;
+    }
+    if (!validatePassword(password)) {
+      Alert.alert('Input Error', 'Password must be at least 8 characters.');
+      return;
+    }
+
     try {
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
       const user = userCredential.user;
@@ -26,7 +36,7 @@ export default function SignupScreen() {
       });
 
     } catch (error: any) {
-      Alert.alert('Signup Error', error.message);
+      Alert.alert('Signup Error', handleAuthError(error));
     }
   };
 
