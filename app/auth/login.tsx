@@ -4,6 +4,7 @@ import { signInWithEmailAndPassword } from 'firebase/auth';
 import { auth } from '../../services/firebase';
 import { Link, useRouter } from 'expo-router';
 import { Colors } from '../../constants/Colors';
+import { validateEmail, validatePassword, getAuthErrorMessage } from '../../utils/authSecurity';
 
 export default function LoginScreen() {
   const [email, setEmail] = useState('');
@@ -11,11 +12,21 @@ export default function LoginScreen() {
   const router = useRouter();
 
   const handleLogin = async () => {
+    if (!validateEmail(email)) {
+      Alert.alert('Invalid Input', 'Please enter a valid email address.');
+      return;
+    }
+
+    if (!validatePassword(password)) {
+      Alert.alert('Invalid Input', 'Password must be at least 8 characters long.');
+      return;
+    }
+
     try {
       await signInWithEmailAndPassword(auth, email, password);
       // AuthContext will handle redirection
     } catch (error: any) {
-      Alert.alert('Login Error', error.message);
+      Alert.alert('Login Error', getAuthErrorMessage(error));
     }
   };
 
