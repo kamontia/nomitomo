@@ -4,6 +4,7 @@ import { signInWithEmailAndPassword } from 'firebase/auth';
 import { auth } from '../../services/firebase';
 import { Link, useRouter } from 'expo-router';
 import { Colors } from '../../constants/Colors';
+import { isValidEmail } from '../../utils/validation';
 
 export default function LoginScreen() {
   const [email, setEmail] = useState('');
@@ -11,11 +12,22 @@ export default function LoginScreen() {
   const router = useRouter();
 
   const handleLogin = async () => {
+    if (!isValidEmail(email)) {
+      Alert.alert('Validation Error', 'Please enter a valid email address.');
+      return;
+    }
+
+    if (!password) {
+      Alert.alert('Validation Error', 'Please enter your password.');
+      return;
+    }
+
     try {
       await signInWithEmailAndPassword(auth, email, password);
       // AuthContext will handle redirection
     } catch (error: any) {
-      Alert.alert('Login Error', error.message);
+      console.error('Login error:', error);
+      Alert.alert('Login Error', 'Invalid email or password.');
     }
   };
 

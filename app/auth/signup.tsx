@@ -2,9 +2,10 @@ import React, { useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, Alert } from 'react-native';
 import { createUserWithEmailAndPassword } from 'firebase/auth';
 import { auth, db } from '../../services/firebase';
-import { doc, setDoc } from 'firebase/firestore';
+import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { Link, useRouter } from 'expo-router';
 import { Colors } from '../../constants/Colors';
+import { isValidEmail, isValidPassword } from '../../utils/validation';
 
 export default function SignupScreen() {
   const [email, setEmail] = useState('');
@@ -12,6 +13,16 @@ export default function SignupScreen() {
   const router = useRouter();
 
   const handleSignup = async () => {
+    if (!isValidEmail(email)) {
+      Alert.alert('Validation Error', 'Please enter a valid email address.');
+      return;
+    }
+
+    if (!isValidPassword(password)) {
+      Alert.alert('Validation Error', 'Password must be at least 8 characters long.');
+      return;
+    }
+
     try {
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
       const user = userCredential.user;
@@ -22,11 +33,12 @@ export default function SignupScreen() {
         displayName: '',
         photoURL: '',
         isActive: false,
-        createdAt: new Date(),
+        createdAt: serverTimestamp(),
       });
 
     } catch (error: any) {
-      Alert.alert('Signup Error', error.message);
+      console.error('Signup error:', error);
+      Alert.alert('Signup Error', 'An unexpected error occurred. Please try again.');
     }
   };
 
