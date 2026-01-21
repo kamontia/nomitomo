@@ -5,6 +5,7 @@ import { auth, db } from '../../services/firebase';
 import { doc, setDoc } from 'firebase/firestore';
 import { Link, useRouter } from 'expo-router';
 import { Colors } from '../../constants/Colors';
+import { getAuthErrorMessage, isValidEmail } from '../../utils/validation';
 
 export default function SignupScreen() {
   const [email, setEmail] = useState('');
@@ -12,6 +13,16 @@ export default function SignupScreen() {
   const router = useRouter();
 
   const handleSignup = async () => {
+    if (!email || !password) {
+      Alert.alert('Signup Error', 'Please fill in all fields');
+      return;
+    }
+
+    if (!isValidEmail(email)) {
+      Alert.alert('Signup Error', 'Invalid email format');
+      return;
+    }
+
     try {
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
       const user = userCredential.user;
@@ -26,7 +37,7 @@ export default function SignupScreen() {
       });
 
     } catch (error: any) {
-      Alert.alert('Signup Error', error.message);
+      Alert.alert('Signup Error', getAuthErrorMessage(error));
     }
   };
 
