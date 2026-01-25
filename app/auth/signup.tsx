@@ -3,6 +3,7 @@ import { View, Text, TextInput, TouchableOpacity, StyleSheet, Alert } from 'reac
 import { createUserWithEmailAndPassword } from 'firebase/auth';
 import { auth, db } from '../../services/firebase';
 import { doc, setDoc } from 'firebase/firestore';
+import { getAuthErrorMessage } from '../../utils/authErrors';
 import { Link, useRouter } from 'expo-router';
 import { Colors } from '../../constants/Colors';
 
@@ -26,7 +27,7 @@ export default function SignupScreen() {
       });
 
     } catch (error: any) {
-      Alert.alert('Signup Error', error.message);
+      Alert.alert('Signup Error', getAuthErrorMessage(error));
     }
   };
 
