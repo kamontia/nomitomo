@@ -4,6 +4,7 @@ import { signInWithEmailAndPassword } from 'firebase/auth';
 import { auth } from '../../services/firebase';
 import { Link, useRouter } from 'expo-router';
 import { Colors } from '../../constants/Colors';
+import { getAuthErrorMessage } from '../../utils/authErrors';
 
 export default function LoginScreen() {
   const [email, setEmail] = useState('');
@@ -15,7 +16,7 @@ export default function LoginScreen() {
       await signInWithEmailAndPassword(auth, email, password);
       // AuthContext will handle redirection
     } catch (error: any) {
-      Alert.alert('Login Error', error.message);
+      Alert.alert('Login Error', getAuthErrorMessage(error));
     }
   };
 

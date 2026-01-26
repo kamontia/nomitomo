@@ -5,6 +5,7 @@ import { auth, db } from '../../services/firebase';
 import { doc, setDoc } from 'firebase/firestore';
 import { Link, useRouter } from 'expo-router';
 import { Colors } from '../../constants/Colors';
+import { getAuthErrorMessage } from '../../utils/authErrors';
 
 export default function SignupScreen() {
   const [email, setEmail] = useState('');
@@ -26,7 +27,7 @@ export default function SignupScreen() {
       });
 
     } catch (error: any) {
-      Alert.alert('Signup Error', error.message);
+      Alert.alert('Signup Error', getAuthErrorMessage(error));
     }
   };
 
