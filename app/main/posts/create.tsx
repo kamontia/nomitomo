@@ -6,6 +6,7 @@ import { useRouter } from 'expo-router';
 import { useAuth } from '../../../contexts/AuthContext';
 import { Colors } from '../../../constants/Colors';
 import DateTimePicker from '@react-native-community/datetimepicker';
+import { handleError } from '../../../utils/errorHandler';
 
 export default function CreatePostScreen() {
   const { user } = useAuth();
@@ -39,7 +40,7 @@ export default function CreatePostScreen() {
       });
       router.back();
     } catch (error: any) {
-      Alert.alert('Error', error.message);
+      handleError(error);
     } finally {
       setLoading(false);
     }
