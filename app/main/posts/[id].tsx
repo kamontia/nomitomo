@@ -6,6 +6,7 @@ import { doc, getDoc, collection, addDoc, serverTimestamp, query, where, getDocs
 import { useAuth } from '../../../contexts/AuthContext';
 import { Colors } from '../../../constants/Colors';
 import { format } from 'date-fns';
+import { handleError } from '../../../utils/errorHandler';
 
 export default function PostDetailScreen() {
   const { id } = useLocalSearchParams();
@@ -76,7 +77,7 @@ export default function PostDetailScreen() {
       }
 
     } catch (error: any) {
-      Alert.alert('Error', error.message);
+      handleError(error);
     }
   };
 

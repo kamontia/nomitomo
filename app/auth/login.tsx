@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, Alert } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, StyleSheet } from 'react-native';
 import { signInWithEmailAndPassword } from 'firebase/auth';
 import { auth } from '../../services/firebase';
 import { Link, useRouter } from 'expo-router';
 import { Colors } from '../../constants/Colors';
+import { handleError } from '../../utils/errorHandler';
 
 export default function LoginScreen() {
   const [email, setEmail] = useState('');
@@ -15,7 +16,7 @@ export default function LoginScreen() {
       await signInWithEmailAndPassword(auth, email, password);
       // AuthContext will handle redirection
     } catch (error: any) {
-      Alert.alert('Login Error', error.message);
+      handleError(error, 'Login Error');
     }
   };
 

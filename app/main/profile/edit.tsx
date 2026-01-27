@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView, Alert } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView } from 'react-native';
 import { useAuth } from '../../../contexts/AuthContext';
 import { db } from '../../../services/firebase';
 import { doc, updateDoc, getDoc } from 'firebase/firestore';
 import { useRouter } from 'expo-router';
 import { Colors } from '../../../constants/Colors';
+import { handleError } from '../../../utils/errorHandler';
 
 export default function EditProfileScreen() {
   const { user } = useAuth();
@@ -46,7 +47,7 @@ export default function EditProfileScreen() {
       });
       router.back();
     } catch (error: any) {
-      Alert.alert('Error', error.message);
+      handleError(error);
     } finally {
       setLoading(false);
     }
