@@ -38,22 +38,23 @@ yarn install
 
 ### 3.2 アプリ設定とキーの取得
 1.  プロジェクト設定から「ウェブアプリ」を追加し、構成オブジェクト (`firebaseConfig`) を取得します。
-2.  `services/firebase.ts` ファイルを開き、`firebaseConfig` 変数を取得した値で書き換えます。
+2.  プロジェクトルートの `.env.example` をコピーして `.env` を作成します。
+    ```bash
+    cp .env.example .env
+    ```
+3.  `.env` ファイルを開き、取得した `firebaseConfig` の値を各環境変数に設定します。
 
-```typescript
-// services/firebase.ts
-
-const firebaseConfig = {
-  apiKey: "YOUR_API_KEY",
-  authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
-  projectId: "YOUR_PROJECT_ID",
-  storageBucket: "YOUR_PROJECT_ID.appspot.com",
-  messagingSenderId: "YOUR_SENDER_ID",
-  appId: "YOUR_APP_ID",
-};
+```env
+# .env
+EXPO_PUBLIC_FIREBASE_API_KEY=YOUR_API_KEY
+EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN=YOUR_PROJECT_ID.firebaseapp.com
+EXPO_PUBLIC_FIREBASE_PROJECT_ID=YOUR_PROJECT_ID
+EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET=YOUR_PROJECT_ID.appspot.com
+EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=YOUR_SENDER_ID
+EXPO_PUBLIC_FIREBASE_APP_ID=YOUR_APP_ID
 ```
 
-> **注意**: 本番運用時は環境変数 (`.env`) を使用するか、適切なシークレット管理を行ってください。
+> **注意**: `.env` ファイルにはAPIキーなどの機密情報が含まれるため、Gitにコミットしないでください（`.gitignore` に追加済み）。
 
 ### 3.3 ネイティブ設定 (Optional)
 ネイティブビルド (EAS Build等) を行う場合は、Android用の `google-services.json` と iOS用の `GoogleService-Info.plist` をダウンロードし、プロジェクトルートに配置して `app.json` で参照設定を行う必要があります。
