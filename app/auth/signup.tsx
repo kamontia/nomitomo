@@ -26,7 +26,8 @@ export default function SignupScreen() {
       });
 
     } catch (error: any) {
-      Alert.alert('Signup Error', error.message);
+      console.error('Signup error:', error);
+      Alert.alert('Signup Error', 'An error occurred during sign up. Please try again.');
     }
   };
 
