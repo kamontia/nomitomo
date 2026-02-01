@@ -46,7 +46,8 @@ export default function EditProfileScreen() {
       });
       router.back();
     } catch (error: any) {
-      Alert.alert('Error', error.message);
+      console.error('Profile update error:', error);
+      Alert.alert('Error', 'Failed to update profile. Please try again.');
     } finally {
       setLoading(false);
     }

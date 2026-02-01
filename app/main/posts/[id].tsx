@@ -76,7 +76,8 @@ export default function PostDetailScreen() {
       }
 
     } catch (error: any) {
-      Alert.alert('Error', error.message);
+      console.error('Chat creation error:', error);
+      Alert.alert('Error', 'Failed to start conversation. Please try again.');
     }
   };
 

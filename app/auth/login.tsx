@@ -15,7 +15,8 @@ export default function LoginScreen() {
       await signInWithEmailAndPassword(auth, email, password);
       // AuthContext will handle redirection
     } catch (error: any) {
-      Alert.alert('Login Error', error.message);
+      console.error('Login error:', error);
+      Alert.alert('Login Error', 'Invalid email or password. Please check your credentials.');
     }
   };
 

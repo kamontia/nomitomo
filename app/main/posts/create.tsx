@@ -39,7 +39,8 @@ export default function CreatePostScreen() {
       });
       router.back();
     } catch (error: any) {
-      Alert.alert('Error', error.message);
+      console.error('Create post error:', error);
+      Alert.alert('Error', 'Failed to create post. Please check your input and try again.');
     } finally {
       setLoading(false);
     }
