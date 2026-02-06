@@ -1,17 +1,15 @@
-import React, { useEffect, useState } from 'react';
-import { View, Text, FlatList, StyleSheet, TouchableOpacity, TextInput } from 'react-native';
+import React, { useEffect, useState, useMemo, useCallback } from 'react';
+import { View, Text, FlatList, StyleSheet, TextInput } from 'react-native';
 import { db } from '../../../services/firebase';
-import { collection, query, orderBy, getDocs, where } from 'firebase/firestore';
-import { useRouter } from 'expo-router';
+import { collection, query, orderBy, getDocs } from 'firebase/firestore';
 import { Colors } from '../../../constants/Colors';
 import { Ionicons } from '@expo/vector-icons';
-import { format } from 'date-fns';
+import PostListItem from './PostListItem';
 
 export default function PostListScreen() {
   const [posts, setPosts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [filterText, setFilterText] = useState('');
-  const router = useRouter();
 
   const fetchPosts = async () => {
     setLoading(true);
@@ -32,7 +30,8 @@ export default function PostListScreen() {
     fetchPosts();
   }, []);
 
-  const filteredPosts = posts.filter(post => {
+  // Memoize filtered results to avoid heavy calculation on every render
+  const filteredPosts = useMemo(() => posts.filter(post => {
     if (!filterText) return true;
     const text = filterText.toLowerCase();
     return (
@@ -40,30 +39,12 @@ export default function PostListScreen() {
       post.locationName?.toLowerCase().includes(text) ||
       post.tags?.some((tag: string) => tag.toLowerCase().includes(text))
     );
-  });
+  }), [posts, filterText]);
 
-  const renderItem = ({ item }: { item: any }) => (
-    <TouchableOpacity
-      style={styles.card}
-      onPress={() => router.push(`/main/posts/${item.id}`)}
-    >
-      <View style={styles.cardHeader}>
-        <Text style={styles.title}>{item.title}</Text>
-        <Text style={styles.date}>
-          {item.datetime?.seconds ? format(new Date(item.datetime.seconds * 1000), 'MM/dd HH:mm') : '-'}
-        </Text>
-      </View>
-      <Text style={styles.location}>📍 {item.locationName}</Text>
-      <Text style={styles.budget}>💰 {item.budget}</Text>
-      <View style={styles.tags}>
-        {item.tags?.map((tag: string, index: number) => (
-          <View key={index} style={styles.tag}>
-            <Text style={styles.tagText}>{tag}</Text>
-          </View>
-        ))}
-      </View>
-    </TouchableOpacity>
-  );
+  // Use useCallback to maintain stable reference for FlatList optimization
+  const renderItem = useCallback(({ item }: { item: any }) => (
+    <PostListItem post={item} />
+  ), []);
 
   return (
     <View style={styles.container}>
@@ -118,55 +99,6 @@ const styles = StyleSheet.create({
   },
   list: {
     padding: 10,
-  },
-  card: {
-    backgroundColor: Colors.white,
-    padding: 15,
-    borderRadius: 10,
-    marginBottom: 10,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.1,
-    shadowRadius: 2,
-    elevation: 2,
-  },
-  cardHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: 5,
-  },
-  title: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    flex: 1,
-  },
-  date: {
-    color: Colors.lightText,
-    fontSize: 12,
-  },
-  location: {
-    color: Colors.text,
-    marginBottom: 5,
-  },
-  budget: {
-    color: Colors.text,
-    marginBottom: 5,
-  },
-  tags: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-  },
-  tag: {
-    backgroundColor: '#f0f0f0',
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 4,
-    marginRight: 5,
-    marginBottom: 5,
-  },
-  tagText: {
-    fontSize: 12,
-    color: Colors.text,
   },
   center: {
     alignItems: 'center',
